@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TruckDesk · AI back office for small trucking firms</title>
+<style>
+:root{
+  --ink:#141210; --ink-2:#1d1a16; --ink-3:#2a2620;
+  --cream:#F2EFE9; --cream-2:#fbf8f2; --paper:#f6f2e9;
+  --red:#D64541; --red-deep:#b23834; --red-soft:#fdecec;
+  --line-d:#2e2a24; --line-l:#e0dacf;
+  --mut-d:#8d867b; --mut-l:#6b655c;
+  --green:#2e7d5b; --green-soft:#eaf3ee;
+  --serif:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Segoe UI","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --mono:Consolas,"MS Gothic",monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{background:var(--ink)}
+body{
+  font-family:var(--sans); background:var(--ink); color:var(--cream);
+  display:flex; flex-direction:column; position:relative; overflow-x:hidden;
+}
+a{color:inherit; text-decoration:none}
+button{font-family:inherit; cursor:pointer}
+.eyebrow{font-size:11px; letter-spacing:.24em; text-transform:uppercase; font-weight:700; color:var(--mut-d)}
+
+/* vertical side labels */
+.vlabel{
+  position:fixed; top:50%; transform:translateY(-50%);
+  writing-mode:vertical-rl; font-family:var(--serif); font-size:13px; letter-spacing:.42em;
+  color:rgba(242,239,233,.20); pointer-events:none; user-select:none; z-index:5;
+}
+.vlabel.l{left:16px}
+.vlabel.r{right:16px; color:rgba(242,239,233,.14)}
+
+/* top bar */
+.topbar{
+  background:var(--ink); border-bottom:1px solid var(--line-d);
+  display:flex; align-items:center; gap:16px; padding:0 26px; height:58px; flex:0 0 auto;
+}
+.brand{font-family:var(--serif); font-size:23px; font-weight:700; letter-spacing:.01em; color:var(--cream)}
+.brand span{color:var(--red)}
+.demo-badge{background:var(--red); color:#fff; font-size:10.5px; font-weight:800; letter-spacing:.14em; padding:5px 10px; border-radius:2px}
+.top-right{margin-left:auto; display:flex; align-items:center; gap:14px}
+.date-chip{font-size:12.5px; color:var(--mut-d); font-weight:600; letter-spacing:.04em}
+
+/* main */
+main{flex:1; width:100%; max-width:1120px; margin:0 auto; padding:34px 60px 22px; display:flex; flex-direction:column; justify-content:center}
+
+.hero{margin-bottom:26px}
+.hero .eyebrow{margin-bottom:12px}
+h1{
+  font-family:var(--serif); font-weight:700; font-size:47px; line-height:1.12; letter-spacing:.01em;
+}
+h1 .accent{color:var(--red)}
+.sub{
+  margin-top:14px; font-size:15px; line-height:1.6; color:var(--mut-d); max-width:720px;
+}
+.sub b{color:var(--cream); font-weight:600}
+
+/* modules */
+.modules{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:26px}
+.mod{
+  background:var(--ink-2); border:1px solid var(--line-d); border-radius:6px; padding:16px 18px;
+  position:relative;
+}
+.mod .num{
+  font-family:var(--serif); font-size:13px; color:var(--red); letter-spacing:.1em; font-weight:700;
+}
+.mod h3{font-family:var(--serif); font-size:19px; font-weight:700; margin:6px 0 2px; letter-spacing:.01em}
+.mod .en{font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--mut-d); margin-bottom:9px}
+.mod p{font-size:12.5px; line-height:1.62; color:var(--mut-d)}
+.mod p b{color:var(--cream); font-weight:600}
+
+/* pricing */
+.price-head{display:flex; align-items:baseline; gap:16px; margin-bottom:14px}
+h2{font-family:var(--serif); font-size:25px; font-weight:700; letter-spacing:.01em}
+h2 .accent{color:var(--red)}
+.price-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
+.tier{
+  background:var(--ink-2); border:1px solid var(--line-d); border-radius:6px; padding:15px 16px;
+  display:flex; flex-direction:column; gap:4px; position:relative;
+}
+.tier .t-name{font-size:11px; letter-spacing:.18em; text-transform:uppercase; font-weight:700; color:var(--mut-d)}
+.tier .amt{font-family:var(--serif); font-size:27px; font-weight:700; line-height:1.1}
+.tier .amt small{font-size:12px; font-weight:400; color:var(--mut-d); font-family:var(--sans)}
+.tier .fleet{font-size:12px; color:var(--mut-d); margin-top:auto; padding-top:6px}
+.tier.hot{border-color:var(--red); background:linear-gradient(180deg, rgba(214,69,65,.10), rgba(214,69,65,.02))}
+.tier.hot .t-name{color:var(--red)}
+.tier .badge{
+  position:absolute; top:-9px; right:12px; background:var(--red); color:#fff;
+  font-size:9.5px; font-weight:800; letter-spacing:.1em; padding:3px 8px; border-radius:2px;
+}
+.tier.cmp{border-style:dashed; background:transparent}
+.tier.cmp .amt{color:var(--mut-d); text-decoration:line-through; text-decoration-color:var(--red); text-decoration-thickness:2px}
+.setup-note{font-size:12px; color:var(--mut-d); margin-bottom:18px}
+.setup-note b{color:var(--cream)}
+
+/* CTA */
+.cta{display:flex; align-items:center; gap:18px}
+#goBtn{
+  background:var(--red); color:#fff; border:none; border-radius:4px; padding:14px 26px;
+  font-size:16px; font-weight:700; letter-spacing:.03em; transition:background .12s, transform .05s;
+  display:inline-flex; align-items:center; gap:10px;
+}
+#goBtn:hover{background:var(--red-deep)}
+#goBtn:active{transform:translateY(1px)}
+.cta .hint{font-size:12.5px; color:var(--mut-d); line-height:1.5; max-width:420px}
+.cta .hint b{color:var(--cream)}
+
+/* footer */
+footer{
+  border-top:1px solid var(--line-d); padding:10px 26px; display:flex; gap:22px; flex-wrap:wrap;
+  font-size:11px; color:var(--mut-d); flex:0 0 auto;
+}
+footer span{display:inline-flex; align-items:center; gap:7px}
+footer .mark{width:5px; height:5px; border-radius:50%; background:var(--red); display:inline-block; flex:0 0 auto}
+
+/* phones */
+@media (max-width:760px){
+  .vlabel{display:none}
+  .topbar{padding:0 16px; gap:10px; height:54px}
+  .brand{font-size:21px}
+  .top-right{display:none}
+  main{padding:22px 18px 18px}
+  h1{font-size:36px}
+  .sub{font-size:14px}
+  .modules{grid-template-columns:1fr; gap:10px}
+  .price-head{flex-direction:column; gap:6px}
+  h2{font-size:22px}
+  .price-grid{grid-template-columns:repeat(2,1fr)}
+  .cta{flex-direction:column; align-items:stretch; gap:12px}
+  #goBtn{justify-content:center}
+  footer{padding:10px 16px; gap:8px 18px}
+}
+</style>
+</head>
+<body>
+  <div class="vlabel l">手入力を、やめる。</div>
+  <div class="vlabel r">FAXも、LINEも、電話も。</div>
+
+  <div class="topbar">
+    <div class="brand">Truck<span>Desk</span></div>
+    <div class="demo-badge">DEMO</div>
+    <div class="top-right">
+      <div class="date-chip">AI back office for small trucking firms</div>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">TruckDesk · 中小運送事業者の AI バックオフィス</div>
+      <h1>Their customers keep faxing.<br><span class="accent">We read the fax.</span></h1>
+      <p class="sub">
+        届いた <b>FAX・LINE・電話</b> を AI がそのまま読み取り、オーナーは<b>ワンタップで確認</b>するだけ。
+        手入力は 0 になり、<b>料金は固定料金表のルール</b>が守り、<b>送り状・管理簿は1クリックで生成</b>されます。
+      </p>
+    </section>
+
+    <section class="modules">
+      <div class="mod">
+        <div class="num">01</div>
+        <h3>AI 受注デスク</h3>
+        <div class="en">AI Order Desk</div>
+        <p>FAX・LINE・電話を<b>読み取って構造化</b>。不確かな箇所は赤で強調し、ワンタップの確認で確定します。</p>
+      </div>
+      <div class="mod">
+        <div class="num">02</div>
+        <h3>料金チェック</h3>
+        <div class="en">Fare Check</div>
+        <p>固定料金表と照合し、<b>値が落ちた仕事を自動で捕捉</b>。AI は料金を決めず、ルールが守ります。</p>
+      </div>
+      <div class="mod">
+        <div class="num">03</div>
+        <h3>書類を自動で</h3>
+        <div class="en">Compliance Paperwork</div>
+        <p>確認済みの注文から<b>送り状・実運送体制管理簿を1クリックで生成</b>。実務はそのまま残ります。</p>
+      </div>
+    </section>
+
+    <section class="pricing">
+      <div class="price-head">
+        <h2>Priced <span class="accent">far below one office clerk</span></h2>
+        <div class="eyebrow" style="margin:0">Pricing · 月額</div>
+      </div>
+      <div class="price-grid">
+        <div class="tier">
+          <span class="t-name">Light</span>
+          <span class="amt">¥9,800<small> / month</small></span>
+          <span class="fleet">1–5 trucks</span>
+        </div>
+        <div class="tier hot">
+          <span class="badge">MOST FIRMS</span>
+          <span class="t-name">Standard</span>
+          <span class="amt">¥30,000<small> / month</small></span>
+          <span class="fleet">5–20 trucks</span>
+        </div>
+        <div class="tier">
+          <span class="t-name">Pro</span>
+          <span class="amt">¥50,000<small> / month</small></span>
+          <span class="fleet">20–30 trucks</span>
+        </div>
+        <div class="tier cmp">
+          <span class="t-name">For comparison</span>
+          <span class="amt">¥250k+</span>
+          <span class="fleet">one office clerk, per month</span>
+        </div>
+      </div>
+      <div class="setup-note"><b>¥30,000</b> one-time setup fee — we configure it in the first week.</div>
+    </section>
+
+    <section class="cta">
+      <a id="goBtn" href="TruckDesk_demo_app.html">▶ &nbsp;See the live demo <span style="font-weight:400">→</span></a>
+      <div class="hint">FAX → 確認 → 料金チェック → 書類 → 運行ボード。<b>約15秒</b>で1件が完了するまでを、デモの「Play」が自動で実行します。</div>
+    </section>
+  </main>
+
+  <footer>
+    <span><i class="mark"></i>デモ用の架空データです（Fictional demo data）</span>
+    <span><i class="mark"></i>標準料金表はサンプル（Standard rate table is a sample）</span>
+    <span><i class="mark"></i>「1–2時間/日」はチーム試算（Team estimate）</span>
+    <span><i class="mark"></i>オフライン動作 ・ file:// で開けます ・ Works offline</span>
+  </footer>
+</body>
+</html>

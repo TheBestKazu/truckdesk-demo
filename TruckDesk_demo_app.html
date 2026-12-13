@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TruckDesk Demo · 川西運輸</title>
+<style>
+:root{
+  --ink:#141210; --ink-2:#1d1a16; --ink-3:#2a2620;
+  --cream:#F2EFE9; --cream-2:#fbf8f2; --paper:#f6f2e9;
+  --red:#D64541; --red-deep:#b23834; --red-soft:#fdecec;
+  --line-d:#2e2a24; --line-l:#e0dacf;
+  --mut-d:#8d867b; --mut-l:#6b655c;
+  --green:#2e7d5b; --green-soft:#eaf3ee;
+  --serif:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Segoe UI","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  --mono:Consolas,"MS Gothic",monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{height:100%}
+body{
+  font-family:var(--sans); background:var(--ink); color:var(--cream);
+  min-height:100%; display:flex; flex-direction:column;
+}
+button{font-family:inherit; cursor:pointer}
+.hidden{display:none !important}
+.eyebrow{
+  font-size:11px; letter-spacing:.24em; text-transform:uppercase; font-weight:700;
+  color:var(--mut-d); margin-bottom:8px;
+}
+.bg-cream .eyebrow{color:var(--mut-l)}
+h2.title{
+  font-family:var(--serif); font-size:32px; font-weight:700; letter-spacing:.02em; line-height:1.15;
+}
+.vlabel{
+  position:absolute; right:18px; top:50%; transform:translateY(-50%);
+  writing-mode:vertical-rl; font-family:var(--serif); font-size:14px; letter-spacing:.4em;
+  color:rgba(242,239,233,.22); pointer-events:none; user-select:none;
+}
+.bg-cream .vlabel{color:rgba(20,18,16,.18)}
+
+/* ---------- top bar ---------- */
+.topbar{
+  background:var(--ink); border-bottom:1px solid var(--line-d);
+  display:flex; align-items:center; gap:16px; padding:0 22px; height:62px; flex:0 0 auto;
+}
+.brand{font-family:var(--serif); font-size:24px; font-weight:700; letter-spacing:.01em; color:var(--cream)}
+.brand span{color:var(--red)}
+.carrier{display:flex; align-items:baseline; gap:8px; background:var(--ink-2); border:1px solid var(--line-d); padding:7px 14px; border-radius:4px}
+.carrier b{font-size:14px}
+.carrier small{color:var(--mut-d); font-size:12px}
+.top-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+.date-chip{font-size:12.5px; color:var(--mut-d); font-weight:600; letter-spacing:.04em}
+.demo-badge{background:var(--red); color:#fff; font-size:10.5px; font-weight:800; letter-spacing:.14em; padding:5px 10px; border-radius:2px}
+#playBtn{
+  background:var(--red); color:#fff; border:none; border-radius:3px; padding:10px 18px;
+  font-size:14px; font-weight:700; letter-spacing:.03em; transition:background .12s;
+}
+#playBtn:hover{background:var(--red-deep)}
+#playBtn:disabled{opacity:.6; cursor:default}
+#resetBtn{background:none; border:1px solid var(--line-d); color:var(--mut-d); border-radius:3px; width:38px; height:38px; font-size:17px}
+#resetBtn:hover{color:var(--cream); border-color:var(--mut-d)}
+
+/* ---------- shell ---------- */
+.shell{flex:1; display:flex; min-height:0}
+.side{
+  width:228px; flex:0 0 auto; background:var(--ink); border-right:1px solid var(--line-d);
+  padding:18px 14px; display:flex; flex-direction:column; gap:4px;
+}
+.nav-btn{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:none; border:none; border-radius:4px; padding:11px 12px; position:relative;
+}
+.nav-btn .jp{font-size:14.5px; font-weight:700; color:var(--cream)}
+.nav-btn .en{font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut-d); margin-left:auto}
+.nav-btn:hover{background:var(--ink-2)}
+.nav-btn.active{background:var(--ink-2)}
+.nav-btn.active .jp{color:var(--red)}
+.nav-btn.active::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; background:var(--red)}
+.inbox-count{background:var(--red); color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:2px; display:flex; align-items:center; justify-content:center}
+.side-foot{margin-top:auto; background:var(--ink-2); border:1px solid var(--line-d); padding:14px; border-radius:4px}
+.side-foot .lbl{font-size:10.5px; color:var(--mut-d); letter-spacing:.08em; margin-top:10px; text-transform:uppercase}
+.side-foot .lbl:first-child{margin-top:0}
+.side-foot .num{font-family:var(--serif); font-size:24px; font-weight:700; color:var(--cream)}
+.side-foot .est{display:block; font-size:10px; color:var(--mut-d); margin-top:2px}
+
+main{flex:1; overflow:auto; position:relative; min-width:0}
+.view{
+  display:none; min-height:100%; padding:26px 34px 34px; position:relative;
+}
+.view.active{display:block; animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+.view.bg-dark{background:var(--ink); color:var(--cream)}
+.view.bg-cream{background:var(--cream); color:var(--ink)}
+.view-head{margin-bottom:20px; max-width:820px}
+
+/* ---------- inbox ---------- */
+.inbox-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; max-width:1100px}
+.in-card{
+  background:var(--paper); color:var(--ink); border-radius:6px; padding:16px;
+  display:flex; flex-direction:column; gap:12px; box-shadow:0 14px 34px rgba(0,0,0,.45);
+  position:relative;
+}
+.in-card::before{
+  content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--red); border-radius:6px 6px 0 0;
+}
+.in-card.pulse{animation:pulseR 1s ease infinite}
+@keyframes pulseR{0%,100%{box-shadow:0 0 0 0 rgba(214,69,65,.5)} 50%{box-shadow:0 0 0 12px rgba(214,69,65,0)}}
+.ch-row{display:flex; align-items:center; gap:8px}
+.chip{font-size:10.5px; font-weight:800; letter-spacing:.1em; padding:4px 10px; border-radius:2px}
+.chip.fax{background:var(--red); color:#fff}
+.chip.line{background:#e3f3ea; color:#22684a}
+.chip.call{background:#e7e4dc; color:#5c574c}
+.chip.gray{background:rgba(20,18,16,.06); color:var(--mut-l)}
+.ch-time{margin-left:auto; font-size:12px; color:var(--mut-l); font-weight:600}
+.in-from{font-size:14.5px; font-weight:700}
+.in-from small{display:block; font-weight:400; color:var(--mut-l); font-size:12px; margin-top:1px}
+.in-prev{background:rgba(20,18,16,.045); border-radius:4px; padding:12px; font-size:12.5px; min-height:88px; line-height:1.6}
+.in-prev.fax-prev{font-family:var(--mono); font-size:11.5px; background:#fff; border:1px dashed #b8b0a0; border-radius:2px; color:#3a352c}
+.in-prev .bub{display:inline-block; background:#fff; border-left:4px solid #06c755; border-radius:4px; padding:9px 11px; font-size:12.5px; box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.in-prev .bub .t{display:block; margin-top:5px; font-size:10px; color:#999; text-align:right}
+.read-btn{
+  margin-top:auto; background:none; color:var(--ink); border:1.5px solid var(--ink);
+  border-radius:3px; padding:11px; font-size:14px; font-weight:700; transition:all .12s;
+}
+.read-btn:hover{background:var(--ink); color:var(--cream)}
+.read-btn:disabled{opacity:.5; cursor:default}
+
+/* ---------- desk ---------- */
+.desk-empty{
+  border:1.5px dashed var(--line-l); border-radius:6px; padding:60px 30px; text-align:center; color:var(--mut-l); font-size:15px; line-height:1.8;
+}
+.desk-empty b{display:block; color:var(--ink); font-size:17px; margin-bottom:6px; font-family:var(--serif)}
+.desk-grid{display:grid; grid-template-columns:1fr 1.1fr; gap:20px}
+.pane{background:var(--cream-2); border:1px solid var(--line-l); border-radius:6px; padding:16px; min-height:400px; position:relative}
+.pane-label{font-size:12.5px; font-weight:800; margin-bottom:12px; display:flex; align-items:baseline; gap:8px; letter-spacing:.03em}
+.pane-label span{font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--mut-l); font-weight:600}
+/* fax sheet */
+.fax{
+  background:#fffdf7; border:1px solid #d8d2c2; border-radius:2px; padding:18px 20px 14px;
+  position:relative; transform:rotate(-.5deg); box-shadow:0 10px 24px rgba(20,18,16,.14);
+  font-family:var(--mono); font-size:12px; color:#26221b; line-height:1.55;
+}
+.fax::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.02) 0 1px, transparent 1px 3px);
+}
+.fax-h{
+  font-family:var(--serif); font-size:19px; letter-spacing:.5em; text-align:center;
+  border-bottom:2px solid #26221b; padding-bottom:8px; margin-bottom:12px; font-weight:700;
+}
+.fax-grid{display:grid; grid-template-columns:74px 1fr; border-left:1px solid #cfc8b8; border-right:1px solid #cfc8b8}
+.fg{border-bottom:1px solid #cfc8b8; padding:7px 8px}
+.fg:nth-last-child(-n+2){border-bottom:none}
+.fg.k{color:#8a8272; background:rgba(20,18,16,.03); font-size:11px; font-weight:700}
+.fl{border-radius:2px; transition:background .2s}
+.fl.flag-src{
+  background:var(--red-soft); box-shadow:0 0 0 2px rgba(214,69,65,.55); color:var(--red-deep); font-weight:700;
+  animation:srcPulse .9s ease 2;
+}
+@keyframes srcPulse{0%,100%{box-shadow:0 0 0 2px rgba(214,69,65,.55)} 50%{box-shadow:0 0 0 6px rgba(214,69,65,0)}}
+.smudge{filter:blur(2.3px); opacity:.8}
+.fax-sig{margin-top:12px; text-align:right; font-size:12px}
+.fax-foot{margin-top:10px; border-top:1px solid #cfc8b8; padding-top:6px; font-size:10.5px; color:#8a8272; display:flex; justify-content:space-between}
+/* line / call sources */
+.chat{background:#f2f0ea; border-radius:6px; padding:14px}
+.chat .who{font-size:12px; font-weight:700; margin-bottom:8px; display:flex; gap:8px; align-items:center}
+.chat .who .av{width:26px; height:26px; border-radius:50%; background:#06c755; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px}
+.bub{display:inline-block; background:#fff; border-radius:6px; padding:10px 12px; font-size:13px; line-height:1.65; box-shadow:0 1px 2px rgba(0,0,0,.1); max-width:94%}
+.bub .t{display:block; margin-top:6px; font-size:10px; color:#999; text-align:right}
+.transcript{background:var(--cream-2); border:1px solid var(--line-l); border-radius:6px; padding:14px; font-size:13px; line-height:1.85}
+.transcript .spk{font-weight:800; color:var(--red-deep)}
+.transcript .spk.ai{color:#8a6d1f}
+.transcript div{margin-bottom:6px}
+/* parsed fields */
+.field{
+  padding:11px 13px; border-radius:5px; margin-bottom:8px; background:var(--cream-2); border:1px solid var(--line-l);
+  opacity:0; transform:translateY(6px); transition:all .3s; cursor:default;
+}
+.field.show{opacity:1; transform:none}
+.field .f-head{display:flex; align-items:baseline; gap:8px; margin-bottom:3px}
+.field .f-jp{font-size:12px; font-weight:800; color:var(--mut-l)}
+.field .f-en{font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut-l)}
+.conf{margin-left:auto; font-size:11px; font-weight:800; color:var(--green)}
+.field .f-val{font-size:15px; font-weight:700; line-height:1.5}
+.field .f-note{font-size:11px; color:var(--mut-l); margin-top:3px}
+.field .f-src{
+  font-family:var(--mono); font-size:10px; color:var(--mut-l); border:1px solid var(--line-l);
+  border-radius:2px; padding:1px 6px; margin-left:8px;
+}
+.field.unsure{background:var(--red-soft); border:1.5px solid var(--red); cursor:pointer}
+.field.unsure .conf{color:var(--red)}
+.field.unsure .f-src{border-color:var(--red); color:var(--red-deep)}
+.tag-unsure{
+  display:inline-block; background:var(--red); color:#fff; font-size:10px; font-weight:800;
+  border-radius:2px; padding:2px 8px; margin-left:8px; vertical-align:2px; letter-spacing:.06em;
+}
+.parse-line{margin-top:12px; font-size:12.5px; color:var(--mut-l); min-height:18px; line-height:1.6}
+.parse-line .ok{color:var(--green); font-weight:700}
+.parse-line .warn{color:var(--red-deep); font-weight:700}
+/* confirm + hanko */
+.desk-actions{display:flex; flex-direction:column; align-items:center; gap:10px; margin:26px 0 8px; position:relative}
+.desk-note{font-size:12.5px; color:var(--mut-l)}
+#confirmBtn{
+  background:var(--red); color:#fff; border:none; border-radius:4px; padding:17px 52px;
+  font-size:19px; font-weight:800; letter-spacing:.06em; box-shadow:0 10px 26px rgba(214,69,65,.4);
+  display:flex; flex-direction:column; gap:3px; align-items:center; transition:all .12s;
+}
+#confirmBtn .sub{font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; opacity:.85}
+#confirmBtn:hover{background:var(--red-deep)}
+#confirmBtn.pulse{animation:pulseR 1s ease infinite}
+#confirmBtn.done{background:var(--green); cursor:default; animation:none; box-shadow:none}
+.hanko{
+  position:absolute; right:6px; top:-14px; width:92px; height:92px; border:3.5px solid var(--red);
+  border-radius:50%; color:var(--red); display:flex; align-items:center; justify-content:center;
+  font-family:var(--serif); font-size:21px; font-weight:700; writing-mode:vertical-rl; letter-spacing:.18em;
+  opacity:0; transform:scale(2.4) rotate(-14deg); pointer-events:none;
+}
+.hanko.stamped{animation:slam .55s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes slam{
+  0%{opacity:0; transform:scale(2.4) rotate(-14deg)}
+  55%{opacity:1; transform:scale(.93) rotate(-9deg)}
+  100%{opacity:.94; transform:scale(1) rotate(-9deg)}
+}
+
+/* ---------- fare (dark) ---------- */
+.fare-wrap{max-width:860px}
+.rule-chip{
+  background:var(--cream); color:var(--ink); font-size:10.5px; font-weight:800; letter-spacing:.08em;
+  border-radius:2px; padding:4px 10px;
+}
+.fare-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0 16px}
+.fare-stat{background:var(--ink-2); border:1px solid var(--line-d); border-radius:5px; padding:16px 18px}
+.fare-stat .l{font-size:10.5px; color:var(--mut-d); font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px}
+.fare-stat .v{font-family:var(--serif); font-size:34px; font-weight:700; line-height:1}
+.fare-stat .v.blue{color:var(--cream)}
+.fare-stat .v.amber{color:#e8a13c}
+.fare-stat .v.green{color:#7fc8a4}
+.fare-stat .s{font-size:11px; color:var(--mut-d); margin-top:6px}
+.verdict{border-radius:5px; padding:14px 16px; font-size:14px; font-weight:600; line-height:1.65}
+.verdict.warn{background:rgba(214,69,65,.14); border-left:4px solid var(--red); color:#f0b3b1}
+.verdict.warn b{color:#fff}
+.verdict.good{background:rgba(46,125,91,.16); border-left:4px solid var(--green); color:#a9d8c1}
+.fix-row{margin-top:16px; display:flex; gap:12px; align-items:center}
+#fixBtn{
+  background:var(--red); color:#fff; border:none; border-radius:3px; padding:13px 22px;
+  font-size:15px; font-weight:800; letter-spacing:.04em;
+}
+#fixBtn:hover{background:var(--red-deep)}
+#fixBtn.pulse{animation:pulseR 1s ease infinite}
+#nextBtn{
+  background:var(--cream); color:var(--ink); border:none; border-radius:3px; padding:13px 22px;
+  font-size:15px; font-weight:800; letter-spacing:.04em;
+}
+#nextBtn:hover{background:#fff}
+.fix-note{font-size:12.5px; color:#7fc8a4; font-weight:700}
+.empty-note{border:1.5px dashed var(--line-d); border-radius:5px; padding:44px 24px; text-align:center; color:var(--mut-d); font-size:14px; line-height:1.8}
+.empty-note b{color:var(--cream)}
+
+/* ---------- docs (cream) ---------- */
+.docs-wrap{max-width:860px}
+#genBtn{
+  background:var(--ink); color:var(--cream); border:none; border-radius:3px; padding:14px 26px;
+  font-size:15px; font-weight:800; letter-spacing:.04em; margin-bottom:16px;
+}
+#genBtn:hover{background:var(--ink-3)}
+#genBtn:disabled{opacity:.5; cursor:default}
+#boardBtn{
+  background:var(--red); color:#fff; border:none; border-radius:3px; padding:12px 20px;
+  font-size:14px; font-weight:800; margin-top:14px;
+}
+#boardBtn:hover{background:var(--red-deep)}
+.gen-bar-wrap{margin:6px 0 14px}
+.gen-bar{height:8px; background:var(--line-l); border-radius:99px; overflow:hidden}
+.gen-bar i{display:block; height:100%; width:0%; background:var(--ink); border-radius:99px; transition:width 1.2s ease}
+.gen-lbl{font-size:12px; color:var(--mut-l); font-weight:600; margin-top:6px}
+.slip{
+  background:#fffdf7; border:2px solid var(--ink); border-radius:3px; padding:22px 26px;
+  position:relative; margin-top:8px; box-shadow:0 14px 30px rgba(20,18,16,.14);
+}
+.slip h3{font-family:var(--serif); font-size:19px; font-weight:700; letter-spacing:.3em; text-align:center}
+.slip .sl-no{font-size:12px; color:var(--mut-l); font-weight:700; margin-top:4px; text-align:center}
+.slip table{width:100%; border-collapse:collapse; margin-top:16px}
+.slip td{font-size:12.5px; padding:8px 4px; border-bottom:1px solid #e6e0d2; vertical-align:top; line-height:1.55}
+.slip td.k{width:104px; color:var(--mut-l); font-weight:700}
+.slip td.v{font-weight:600}
+.slip .gen-line{margin-top:12px; font-size:11px; color:var(--mut-l)}
+.slip .stamp{
+  position:absolute; right:22px; bottom:16px; border:2.5px solid var(--red); color:var(--red);
+  font-size:11px; font-weight:800; padding:6px 10px; border-radius:6px; transform:rotate(-7deg);
+  opacity:.85; letter-spacing:.06em; text-align:center; line-height:1.4;
+}
+.docs-list{margin-top:20px; border:1px solid var(--line-l); border-radius:5px; overflow:hidden; background:var(--cream-2)}
+.docs-list .dl-title{font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--mut-l); padding:10px 16px; border-bottom:1px solid var(--line-l)}
+.doc-row{display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid var(--line-l); font-size:13px; background:#fff}
+.doc-row:last-child{border-bottom:none}
+.doc-row .no{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--mut-l); width:148px}
+.doc-row .who{font-weight:700}
+.doc-row .meta{color:var(--mut-l); font-size:12px}
+.doc-row .st{margin-left:auto; font-size:10.5px; font-weight:800; border-radius:2px; padding:3px 10px}
+.st.gen{background:var(--blue-soft,#e8edfb); color:#2b4fc0}
+.st.sent{background:var(--green-soft); color:var(--green)}
+.st.arch{background:rgba(20,18,16,.06); color:var(--mut-l)}
+
+/* ---------- board (dark) ---------- */
+.day-strip{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; max-width:1100px}
+.dstat{background:var(--ink-2); border:1px solid var(--line-d); border-radius:5px; padding:14px 16px}
+.dstat .l{font-size:10.5px; color:var(--mut-d); font-weight:700; letter-spacing:.08em; text-transform:uppercase}
+.dstat .n{font-family:var(--serif); font-size:28px; font-weight:700; margin-top:3px; color:var(--cream)}
+.dstat .n small{font-size:13px; color:var(--mut-d); font-weight:600}
+.dstat .n.red{color:var(--red)}
+.dstat .n.green{color:#7fc8a4}
+.dstat .s{font-size:10.5px; color:var(--mut-d); margin-top:3px}
+.board-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; max-width:1100px}
+.col{background:var(--ink-2); border:1px solid var(--line-d); border-radius:5px; padding:14px}
+.col-h{display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.col-h b{font-size:14px}
+.col-h span{font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mut-d)}
+.col-count{margin-left:auto; background:var(--ink-3); color:var(--mut-d); font-size:11px; font-weight:800; border-radius:2px; padding:2px 9px}
+.b-card{
+  background:var(--ink); border:1px solid var(--line-d); border-radius:5px; padding:12px; margin-bottom:10px;
+}
+.b-card.new{animation:cardIn .5s ease; border-color:var(--red); box-shadow:0 0 0 3px rgba(214,69,65,.2)}
+@keyframes cardIn{from{opacity:0; transform:translateY(-10px) scale(.97)} to{opacity:1; transform:none}}
+.b-card .c1{font-size:13.5px; font-weight:800}
+.b-card .c2{font-size:12px; color:var(--mut-d); margin-top:2px}
+.b-card .c3{display:flex; align-items:center; gap:8px; margin-top:9px; flex-wrap:wrap}
+.b-card .fare{font-family:var(--serif); font-size:15px; font-weight:700}
+.b-card .truck{font-size:10px; font-weight:800; background:var(--ink-3); color:var(--mut-d); border-radius:2px; padding:2px 7px}
+.b-card .orig{font-size:10.5px; color:#7fc8a4; font-weight:700}
+.b-card .adv{
+  margin-left:auto; background:none; border:1px solid var(--line-d); color:var(--cream);
+  font-size:11px; font-weight:800; border-radius:3px; padding:4px 9px;
+}
+.b-card .adv:hover{border-color:var(--mut-d)}
+.st-dot{width:8px; height:8px; border-radius:50%; display:inline-block}
+.st-wait{background:var(--red)}
+.st-go{background:var(--cream)}
+.st-done{background:#7fc8a4}
+.board-sub{margin-top:14px; font-size:12px; color:var(--mut-d); max-width:1100px}
+
+/* ---------- toast / statusbar ---------- */
+#toasts{position:fixed; top:74px; right:22px; display:flex; flex-direction:column; gap:8px; z-index:50}
+.toast{
+  background:var(--cream); color:var(--ink); font-size:13px; font-weight:700; padding:11px 16px;
+  border-radius:3px; box-shadow:0 10px 26px rgba(0,0,0,.5); animation:fadeUp .25s ease; max-width:320px;
+  border-left:4px solid var(--red);
+}
+.toast.green{border-left-color:var(--green)}
+.toast.red{border-left-color:var(--red)}
+.statusbar{
+  flex:0 0 auto; background:var(--ink); border-top:1px solid var(--line-d);
+  font-size:11px; color:var(--mut-d); padding:7px 22px; display:flex; gap:18px; flex-wrap:wrap;
+}
+@media (max-width:1000px){
+  .desk-grid{grid-template-columns:1fr}
+  .board-grid{grid-template-columns:1fr}
+  .day-strip{grid-template-columns:repeat(2,1fr)}
+  .fare-grid{grid-template-columns:1fr}
+  .vlabel{display:none}
+}
+/* ---------- phones ---------- */
+@media (max-width:700px){
+  .topbar{height:auto; flex-wrap:wrap; padding:10px 14px; gap:8px 10px}
+  .brand{font-size:21px}
+  .carrier{display:none}
+  .date-chip{display:none}
+  .top-right{margin-left:auto; gap:8px}
+  #playBtn{padding:9px 14px; font-size:13px}
+  .shell{flex-direction:column}
+  .side{width:100%; flex-direction:row; overflow-x:auto; padding:8px 10px; gap:6px; border-right:none; border-bottom:1px solid var(--line-d); -webkit-overflow-scrolling:touch}
+  .side .side-foot{display:none}
+  .nav-btn{width:auto; flex:0 0 auto; padding:9px 12px; white-space:nowrap}
+  .nav-btn .en{display:none}
+  .nav-btn.active::before{left:8px; right:8px; top:auto; bottom:0; width:auto; height:3px}
+  .view{padding:18px 14px 26px}
+  h2.title{font-size:25px}
+  #toasts{left:12px; right:12px; top:auto; bottom:14px}
+  .toast{max-width:none}
+  .statusbar{padding:7px 14px; gap:6px 14px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Truck<span>Desk</span></div>
+  <div class="carrier"><b>川西運輸</b><small>Kawanishi Haulage · 8台 · さいたま市</small></div>
+  <div class="top-right">
+    <span class="date-chip">Thu 2026/12/10 · 09:12</span>
+    <span class="demo-badge">DEMO</span>
+    <button id="playBtn">▶ Play demo</button>
+    <button id="resetBtn" title="Reset demo">⟲</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side">
+    <button class="nav-btn active" data-view="inbox"><span class="jp">受注箱</span><span class="en">Inbox</span><span class="inbox-count" id="inboxCount">3</span></button>
+    <button class="nav-btn" data-view="desk"><span class="jp">AI受注デスク</span><span class="en">Order desk</span></button>
+    <button class="nav-btn" data-view="fare"><span class="jp">料金チェック</span><span class="en">Fare check</span></button>
+    <button class="nav-btn" data-view="docs"><span class="jp">書類</span><span class="en">Paperwork</span></button>
+    <button class="nav-btn" data-view="board"><span class="jp">運行ボード</span><span class="en">Dispatch</span></button>
+    <div class="side-foot">
+      <div class="lbl">今日の手入力 Retyping</div>
+      <div class="num">0 min</div>
+      <div class="lbl">通常なら Normally</div>
+      <div class="num">1–2 h<span class="est">チーム試算 Team estimate</span></div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ============ INBOX (dark) ============ -->
+    <section class="view bg-dark active" id="view-inbox">
+      <div class="vlabel">FAXも、LINEも、電話も。</div>
+      <div class="view-head">
+        <div class="eyebrow">Inbox · orders arrive unchanged — customers keep faxing</div>
+        <h2 class="title">受注箱</h2>
+      </div>
+      <div class="inbox-grid">
+        <div class="in-card" id="card-kanto">
+          <div class="ch-row"><span class="chip fax">FAX</span><span class="chip gray">048-862-1134</span><span class="ch-time">07:58</span></div>
+          <div class="in-from">関東食品株式会社 川口工場<small>冷蔵便 · 明日子会社向け</small></div>
+          <div class="in-prev fax-prev">荷送状 1/1  2026/12/10 07:58<br>関東食品 川口工場（連絡先 048-██）<br>川口 桜町3-1 → 東京都江東区 新砂<br>(木) 8:00 集荷 ・ 冷蔵 2パレット<br>運賃 ¥42,000（税込）</div>
+          <button class="read-btn" data-order="kanto">AIで読み取る Read with AI →</button>
+        </div>
+        <div class="in-card" id="card-line">
+          <div class="ch-row"><span class="chip line">LINE</span><span class="chip gray">松田貿易</span><span class="ch-time">08:47</span></div>
+          <div class="in-from">松田貿易（常連）<small>Regular customer</small></div>
+          <div class="in-prev"><span class="bub">明日8時、当社事務所（栄）→ 東京（品川）へ。5t。いつもの ¥16,000 でお願いします。例の精密部品なので養生込みで。<span class="t">08:47</span></span></div>
+          <button class="read-btn" data-order="line">AIで読み取る Read with AI →</button>
+        </div>
+        <div class="in-card" id="card-call">
+          <div class="ch-row"><span class="chip call">電話 AI応答</span><span class="chip gray">Pro</span><span class="ch-time">08:20</span></div>
+          <div class="in-from">松原商事・加藤様<small>AI phone line answered</small></div>
+          <div class="in-prev">「明日の朝9時頃、大宮倉庫から横浜港まで10t。11時までに届けてほしい。3万でいいか？」</div>
+          <button class="read-btn" data-order="call">AIで読み取る Read with AI →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ORDER DESK (cream) ============ -->
+    <section class="view bg-cream" id="view-desk">
+      <div class="vlabel">不確かな箇所は、赤で。</div>
+      <div class="view-head">
+        <div class="eyebrow">AI Order Desk · one order, read once — nothing retyped</div>
+        <h2 class="title">AI受注デスク</h2>
+      </div>
+
+      <div id="deskEmpty" class="desk-empty">
+        <b>受注を待っています</b>
+        受注箱から FAX・LINE・電話のいずれかを選んで「AIで読み取る」を押してください。<br>
+        <span style="font-size:12.5px">Select an order from the inbox and press “Read with AI”.</span>
+      </div>
+
+      <div id="deskBody" class="hidden">
+        <div class="desk-grid">
+          <div class="pane">
+            <div class="pane-label">元の連絡 <span>Original · saved with the order</span></div>
+            <div id="deskSource"></div>
+          </div>
+          <div class="pane" id="fieldsPane">
+            <div class="pane-label">解析済み注文 <span>Parsed order · confidence per field</span></div>
+            <div id="deskFields"></div>
+            <div class="parse-line" id="parseLine"></div>
+            <div class="hanko" id="hanko">確認済</div>
+          </div>
+        </div>
+
+        <div class="desk-actions hidden" id="deskActions">
+          <div class="desk-note">元のFAX・LINE・音声は注文に添付保存されます。確認するまで何も送信されません。</div>
+          <button id="confirmBtn">確認する<span class="sub">Confirm · one tap</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FARE CHECK (dark) ============ -->
+    <section class="view bg-dark" id="view-fare">
+      <div class="vlabel">料金は、ルールが決める。</div>
+      <div class="view-head">
+        <div class="eyebrow">Fare Check · fixed rate table — the AI cannot invent a number</div>
+        <h2 class="title">料金チェック</h2>
+        <div style="margin-top:10px"><span class="rule-chip">ルールエンジン · 固定料金表</span></div>
+      </div>
+      <div id="fareArea">
+        <div class="empty-note"><b>まだ確認済みの注文がありません</b><br>No confirmed order yet — confirm one at the AI Order Desk first.</div>
+      </div>
+    </section>
+
+    <!-- ============ PAPERWORK (cream) ============ -->
+    <section class="view bg-cream" id="view-docs">
+      <div class="vlabel">書類は、自動で。</div>
+      <div class="view-head">
+        <div class="eyebrow">Compliance Paperwork · one click</div>
+        <h2 class="title">書類</h2>
+      </div>
+      <div class="docs-wrap">
+        <div id="genPrompt" class="empty-note" style="border-color:var(--line-l); color:var(--mut-l); margin-bottom:16px">
+          <b style="color:var(--ink)">まだ確認済みの注文がありません</b><br>
+          受注を確認し、料金チェックが完了すると、ここに「1クリックで生成」ボタンが表示されます。
+        </div>
+        <button id="genBtn" class="hidden" style="margin-bottom:16px">書類を1クリックで生成 Generate</button>
+        <div id="genArea"></div>
+        <div id="docsList" class="docs-list">
+          <div class="dl-title">本日の送り状 Today's slips</div>
+          <div class="doc-row"><span class="no">TD-20261210-0014</span><span class="who">赤羽工機 → 東京・江戸川</span><span class="meta">送り状 · 管理簿 #1146</span><span class="st arch">配達済み</span></div>
+          <div class="doc-row"><span class="no">TD-20261210-0013</span><span class="who">明戸食料 → 東京・台東</span><span class="meta">送り状 · 管理簿 #1145</span><span class="st sent">送付済</span></div>
+          <div class="doc-row"><span class="no">TD-20261210-0012</span><span class="who">神田商事 → 東京・葛西</span><span class="meta">送り状 · 管理簿 #1144</span><span class="st gen">生成済</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DISPATCH BOARD (dark) ============ -->
+    <section class="view bg-dark" id="view-board">
+      <div class="vlabel">道へ、戻る時間。</div>
+      <div class="view-head">
+        <div class="eyebrow">Dispatch Board · confirmed orders, ready to run</div>
+        <h2 class="title">運行ボード</h2>
+      </div>
+      <div class="day-strip">
+        <div class="dstat"><div class="l">本日の受注 Orders</div><div class="n" id="statOrders">14</div><div class="s">10t台 8台 ・ 通常 ~15件/日</div></div>
+        <div class="dstat"><div class="l">手入力 Retyping</div><div class="n red">0<small> min</small></div><div class="s">通常 1–2 h（チーム試算）</div></div>
+        <div class="dstat"><div class="l">料金チェック Fare checks</div><div class="n" id="statFare">14<small> 件</small></div><div class="s">ルールエンジンで全件</div></div>
+        <div class="dstat"><div class="l">書類生成 Paperwork</div><div class="n green" id="statSlips">14<small> 件</small></div><div class="s">送り状・管理簿 自動</div></div>
+      </div>
+      <div class="board-grid">
+        <div class="col" id="col-wait">
+          <div class="col-h"><span class="st-dot st-wait"></span><b>待機</b><span>Pickup</span><span class="col-count" id="cnt-wait">1</span></div>
+          <div class="b-card">
+            <div class="c1">神田商事 → 東京・葛西</div>
+            <div class="c2">15:30 集荷</div>
+            <div class="c3"><span class="fare">¥21,000</span><span class="truck">10t-03</span><button class="adv" data-to="go">→ 運行中</button></div>
+          </div>
+        </div>
+        <div class="col" id="col-go">
+          <div class="col-h"><span class="st-dot st-go"></span><b>運行中</b><span>In transit</span><span class="col-count" id="cnt-go">1</span></div>
+          <div class="b-card">
+            <div class="c1">明戸食料 → 東京・台東</div>
+            <div class="c2">08:30 出発 ・ 10t</div>
+            <div class="c3"><span class="fare">¥19,800</span><span class="truck">10t-02</span><button class="adv" data-to="done">→ 配達済み</button></div>
+          </div>
+        </div>
+        <div class="col" id="col-done">
+          <div class="col-h"><span class="st-dot st-done"></span><b>配達済み</b><span>Delivered</span><span class="col-count" id="cnt-done">2</span></div>
+          <div class="b-card">
+            <div class="c1">川口 → 東京・江東 ・ 冷蔵</div>
+            <div class="c2">昨日 17:20 配達完了</div>
+            <div class="c3"><span class="fare">¥46,000</span><span class="truck">2.5t冷蔵-01</span></div>
+          </div>
+          <div class="b-card">
+            <div class="c1">赤羽工機 → 東京・江戸川</div>
+            <div class="c2">07:55 配達完了 ・ 5t</div>
+            <div class="c3"><span class="fare">¥13,500</span><span class="truck">5t-02</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="board-sub">本日の受注 14 件を 3 分弱で確認完了。通常の再入力なら 1–2 時間（チーム試算）。</div>
+    </section>
+  </main>
+</div>
+
+<footer class="statusbar">
+  <span>デモ用の架空データです（Fictional demo data）</span>
+  <span>標準料金表はサンプル（Standard rate table is a sample）</span>
+  <span>「1–2時間/日」はチーム試算（Team estimate）</span>
+  <span>オフライン動作 ・ file:// で開けます ・ Works offline</span>
+</footer>
+
+<div id="toasts"></div>
+
+<script>
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+/* ---------------- demo data (fictional) ---------------- */
+var ORDERS = {
+  kanto: {
+    no:"TD-20261210-0015",
+    customer:"関東食品株式会社 川口工場",
+    route:"関東食品 → 東京・江東",
+    meta:"12/11(木) 08:00 集荷",
+    truck:"2.5t冷蔵-01",
+    srcLabel:"FAX",
+    source:
+      '<div class="fax">' +
+      '  <div class="fax-h">荷 送 状</div>' +
+      '  <div class="fax-grid">' +
+      '    <div class="fg k">荷主名</div><div class="fg">関東食品株式会社 川口工場</div>' +
+      '    <div class="fg k">連絡先</div><div class="fg"><span class="fl" id="fl-2"><span class="smudge">048-73-21-45</span></span></div>' +
+      '    <div class="fg k">集荷先</div><div class="fg">埼玉県川口市 桜町3-1</div>' +
+      '    <div class="fg k">日時</div><div class="fg">12/11(木) 08:00 集荷</div>' +
+      '    <div class="fg k">配達先</div><div class="fg"><span class="fl" id="fl-4">東京都江東区 新砂2-8-1 ・（金）日中</span></div>' +
+      '    <div class="fg k">品名</div><div class="fg">冷蔵食品（2パレット）</div>' +
+      '    <div class="fg k">備考</div><div class="fg">温度管理必須</div>' +
+      '    <div class="fg k">車両</div><div class="fg">2.5t 冷蔵車</div>' +
+      '    <div class="fg k">運賃</div><div class="fg">¥42,000（税込）</div>' +
+      '  </div>' +
+      '  <div class="fax-sig">関東食品 生産管理課（印）</div>' +
+      '  <div class="fax-foot"><span>FAX 1/1</span><span>2026/12/10 07:58</span></div>' +
+      '</div>',
+    fields:[
+      {jp:"顧客",en:"Customer",val:"関東食品株式会社 川口工場",conf:99},
+      {jp:"集荷",en:"Pickup",val:"埼玉県川口市 桜町3-1 ・ 12/11(木) 08:00",conf:98},
+      {jp:"配達",en:"Delivery",val:"東京都江東区 新砂2-8-1 ・ 12/12(金) 日中（時刻なし）",conf:74,unsure:true,src:"4",note:"FAXは「（金）日中」までで、配達時刻の記載がありません。"},
+      {jp:"連絡先",en:"Contact",val:"048-██-██-██ ・ 汚れて判読不能",conf:0,unsure:true,src:"2",note:"FAXのスキャンが薄く、電話番号が読めません。荷主への確認を推奨。"},
+      {jp:"積荷",en:"Cargo",val:"冷蔵食品 2パレット（2〜8°C と推定）",conf:91,note:"「温度管理必須」→ 冷蔵 2〜8°C と推定しました。"},
+      {jp:"車両",en:"Vehicle",val:"2.5t 冷蔵車",conf:97},
+      {jp:"運賃",en:"Fare",val:"¥42,000（税込）",conf:100,note:"FAXの記載どおり（次の料金チェックで確認）"}
+    ],
+    quote:42000, std:48500
+  },
+  line: {
+    no:"TD-20261210-0016",
+    customer:"松田貿易（常連）",
+    route:"松田貿易 → 東京・品川",
+    meta:"12/11(木) 08:00 集荷",
+    truck:"5t-01",
+    srcLabel:"LINE",
+    source:
+      '<div class="chat">' +
+      '  <div class="who"><span class="av">松</span>松田貿易（常連）</div>' +
+      '  <span class="bub">明日8時、当社事務所（栄）→ 東京（品川）へ。5t。いつもの ¥16,000 でお願いします。例の精密部品なので養生込みで。<span class="t">08:47</span></span>' +
+      '</div>',
+    fields:[
+      {jp:"顧客",en:"Customer",val:"松田貿易（常連）",conf:99},
+      {jp:"集荷",en:"Pickup",val:"松田貿易 事務所（栄） ・ 12/11(木) 08:00",conf:98},
+      {jp:"配達",en:"Delivery",val:"東京都品川区 ・ 12/11(木) 日中",conf:93},
+      {jp:"車両",en:"Vehicle",val:"5t（いつもの車両）",conf:97},
+      {jp:"積荷",en:"Cargo",val:"精密部品（養生込み）",conf:90,note:"「例の精密部品」→ 過去の注文履歴から補完"},
+      {jp:"運賃",en:"Fare",val:"¥16,000（税込）",conf:100,note:"「いつもの」→ 前回料金から"}
+    ],
+    quote:16000, std:16000
+  },
+  call: {
+    no:"TD-20261210-0017",
+    customer:"松原商事・加藤様",
+    route:"松原商事 → 横浜港",
+    meta:"12/11(木) 09:00 集荷（確認済）",
+    truck:"10t-02",
+    srcLabel:"音声",
+    source:
+      '<div class="transcript">' +
+      '  <div><span class="spk">加藤様（松原商事）:</span> おう、松原だが。明日の朝<span class="fl" id="fl-t1">9時頃</span>、大宮倉庫から横浜港まで10t。11時までに届けてほしい。3万でいいか？</div>' +
+      '  <div><span class="spk ai">AI電話:</span> 承知しました。明日、午前9時頃の大宮倉庫から、横浜港へ11時までに。10トン、3万円、よろしいですか？</div>' +
+      '  <div><span class="spk">加藤様（松原商事）:</span> うむ、それでいい。頼む。</div>' +
+      '</div>',
+    fields:[
+      {jp:"顧客",en:"Customer",val:"松原商事・加藤様",conf:98},
+      {jp:"集荷時刻",en:"Pickup time",val:"09:00（「9時頃」から推定）",conf:78,unsure:true,src:"t1",note:"あいまいな時刻なので、09:00 と推定して確認を求めます。"},
+      {jp:"配達",en:"Delivery",val:"横浜港 ・ 12/11(木) 11:00まで",conf:97},
+      {jp:"車両",en:"Vehicle",val:"10t",conf:99},
+      {jp:"積荷",en:"Cargo",val:"記載なし（電話では言及なし）",conf:60,unsure:true,note:"到着時に荷主確認をドライバーに依頼"},
+      {jp:"運賃",en:"Fare",val:"¥30,000（税込）",conf:95}
+    ],
+    quote:30000, std:31500
+  }
+};
+
+var fmt = function(n){ return "¥" + n.toLocaleString("ja-JP"); };
+
+/* ---------------- state ---------------- */
+var state = { current:null, parsed:false, confirmed:false, fareDone:false, adjusted:false, slipDone:false, added:false };
+var timers = [];
+var busy = false;
+var playing = false;
+var orderSeq = 15;
+
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+/* ---------------- toasts ---------------- */
+function toast(msg, cls){
+  var t = document.createElement("div");
+  t.className = "toast" + (cls ? " " + cls : "");
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  later(function(){ if (t.parentNode) t.remove(); }, 2800);
+}
+
+/* ---------------- navigation ---------------- */
+function showView(name){
+  $$(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + name); });
+  $$(".nav-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.view === name); });
+}
+function wireNav(){
+  $$(".nav-btn").forEach(function(b){
+    b.addEventListener("click", function(){ showView(b.dataset.view); });
+  });
+}
+wireNav();
+
+/* ---------------- desk: render + parse ---------------- */
+function fieldHTML(f, i){
+  var srcTag = f.src ? '<span class="f-src">' + (ORDERS[state.current] ? ORDERS[state.current].srcLabel : "FAX") + ' L' + f.src + '</span>' : "";
+  return '<div class="field' + (f.unsure ? " unsure" : "") + '" id="f-' + i + '" data-fn="' + i + '">' +
+    '<div class="f-head"><span class="f-jp">' + f.jp + '</span><span class="f-en">' + f.en + '</span>' +
+    '<span class="conf" id="c-' + i + '">…</span></div>' +
+    '<div class="f-val">' + f.val + (f.unsure ? '<span class="tag-unsure">要確認 Check</span>' : "") + '</div>' +
+    (f.note ? '<div class="f-note">' + f.note + "</div>" : "") +
+    (f.src ? '<div style="margin-top:5px">' + srcTag + " <span style=\"font-size:10px;color:var(--mut-l)\">← 元の行（クリックで強調）</span></div>" : "") +
+    "</div>";
+}
+
+function pulseSource(src){
+  var el = document.getElementById("fl-" + src);
+  if (!el) return;
+  el.classList.remove("flag-src");
+  void el.offsetWidth;
+  el.classList.add("flag-src");
+}
+
+function openOrder(key){
+  if (busy) return;
+  busy = true;
+  var o = ORDERS[key];
+  state.current = key;
+  state.parsed = false; state.confirmed = false; state.fareDone = false; state.adjusted = false; state.slipDone = false; state.added = false;
+  $("#deskEmpty").classList.add("hidden");
+  $("#deskBody").classList.remove("hidden");
+  $("#deskSource").innerHTML = o.source;
+  $("#deskFields").innerHTML = o.fields.map(fieldHTML).join("");
+  $$("#deskFields .field.unsure").forEach(function(f){
+    f.addEventListener("click", function(){
+      var fd = o.fields[parseInt(f.dataset.fn, 10)];
+      if (fd && fd.src) pulseSource(fd.src);
+    });
+  });
+  $("#parseLine").textContent = "";
+  $("#deskActions").classList.add("hidden");
+  var h = $("#hanko");
+  h.classList.remove("stamped");
+  var cb = $("#confirmBtn");
+  cb.classList.remove("done","pulse");
+  cb.innerHTML = '確認する<span class="sub">Confirm · one tap</span>';
+  showView("desk");
+
+  var i = 0;
+  function step(){
+    if (i >= o.fields.length){
+      state.parsed = true;
+      var flagged = o.fields.filter(function(f){ return f.unsure && f.src; });
+      $("#parseLine").innerHTML = '<span class="ok">読み取り完了。</span> ' +
+        (flagged.length ? '<span class="warn">' + flagged.length + " 件が要確認（赤）</span> — 元の行を強調表示。" : "不確かな箇所はありません。");
+      flagged.forEach(function(f){ pulseSource(f.src); });
+      $("#deskActions").classList.remove("hidden");
+      toast("読み取り完了 ・ " + o.customer, "");
+      busy = false;
+      return;
+    }
+    var el = document.getElementById("f-" + i);
+    el.classList.add("show");
+    var conf = document.getElementById("c-" + i);
+    var target = o.fields[i].conf, cur = 0;
+    var iv = setInterval(function(){
+      cur = Math.min(target, cur + 3);
+      conf.textContent = target === 0 ? "—" : cur + "%";
+      if (cur >= target) clearInterval(iv);
+    }, 24);
+    i++;
+    later(step, 420);
+  }
+  later(step, 350);
+}
+function wireReads(){
+  $$(".read-btn").forEach(function(b){
+    b.addEventListener("click", function(){ openOrder(b.dataset.order); });
+  });
+  $$("#deskFields .field.unsure").forEach(function(f){
+    f.addEventListener("click", function(){
+      var o = ORDERS[state.current];
+      if (!o) return;
+      var fd = o.fields[parseInt(f.dataset.fn, 10)];
+      if (fd && fd.src) pulseSource(fd.src);
+    });
+  });
+}
+
+/* ---------------- confirm ---------------- */
+function isFlagged(o){ return (o.quote - o.std) <= -0.03 * o.std; }
+
+function doConfirm(auto){
+  if (!state.parsed || state.confirmed || busy) return false;
+  busy = true;
+  var o = ORDERS[state.current];
+  state.confirmed = true;
+  var cb = $("#confirmBtn");
+  cb.classList.add("done");
+  cb.innerHTML = '確認済 ・ 09:14<span class="sub">Owner confirmed · one tap</span>';
+  $("#hanko").classList.add("stamped");
+  bumpStats();
+  toast("注文を確認 ・ " + o.no, "green");
+  later(function(){
+    busy = false;
+    showView("fare");
+    renderFare(o);
+    if (isFlagged(o)){
+      if (auto) later(function(){ autoFix(); }, 1900);
+    } else {
+      later(function(){ gotoDocs(); }, 1600);
+    }
+  }, 1500);
+  return true;
+}
+
+/* ---------------- fare check ---------------- */
+function renderFare(o){
+  var diff = o.quote - o.std;
+  var pct = Math.abs(diff / o.std * 100).toFixed(1);
+  var verdict, vcls, action;
+  if (diff <= -0.03 * o.std){
+    vcls = "warn";
+    verdict = "<b>値が落ちた仕事を捕捉しました。</b>提示料金（" + fmt(o.quote) + "）は標準料金より " +
+      fmt(Math.abs(diff)) + "（−" + pct + "%）低いです。このままでは値下がり圧力に負けます。標準料金を提案します。";
+    action = '<div class="fix-row"><button id="fixBtn">標準料金を採用 ' + fmt(o.std) + '</button><span class="fix-note" id="fixNote"></span></div>';
+  } else if (diff < 0){
+    vcls = "good";
+    verdict = "標準料金の " + pct + "% 下方許容範囲内。このままで問題ありません。";
+    action = '<div class="fix-row"><button id="nextBtn">次へ ・ 書類へ →</button></div>';
+  } else if (diff >= 0.03 * o.std){
+    vcls = "good";
+    verdict = "標準料金より +" + pct + "%。値上がりなので、そのまま発注して問題ありません。";
+    action = '<div class="fix-row"><button id="nextBtn">次へ ・ 書類へ →</button></div>';
+  } else {
+    vcls = "good";
+    verdict = "標準料金と一致。チェックOK。";
+    action = '<div class="fix-row"><button id="nextBtn">次へ ・ 書類へ →</button></div>';
+  }
+  $("#fareArea").innerHTML =
+    '<div class="fare-wrap">' +
+    '  <div class="fare-grid">' +
+    '    <div class="fare-stat"><div class="l">提示料金 Quoted</div><div class="v" id="fareQuote">' + fmt(o.quote) + "</div><div class=\"s\">" + o.customer + "</div></div>" +
+    '    <div class="fare-stat"><div class="l">標準料金 Standard</div><div class="v blue">' + fmt(o.std) + '</div><div class="s">固定料金表（サンプル）</div></div>' +
+    '    <div class="fare-stat"><div class="l">差 Difference</div><div class="v ' + (diff < 0 ? "amber" : "green") + '">' +
+    (diff === 0 ? "±0" : (diff < 0 ? "−" : "+") + fmt(Math.abs(diff))) + "</div><div class=\"s\">" + (diff < 0 ? "−" : "+") + pct + "%</div></div>" +
+    "  </div>" +
+    '  <div class="verdict ' + vcls + '">' + verdict + "</div>" +
+    action +
+    "</div>";
+  var fb = document.getElementById("fixBtn");
+  if (fb) fb.addEventListener("click", function(){ autoFix(); });
+  var nb = document.getElementById("nextBtn");
+  if (nb) nb.addEventListener("click", function(){ gotoDocs(); });
+}
+
+function autoFix(){
+  if (!state.confirmed || state.adjusted) return false;
+  var o = ORDERS[state.current];
+  if (!isFlagged(o)) return false;
+  var fb = document.getElementById("fixBtn");
+  if (!fb) return false;
+  state.adjusted = true;
+  o.quote = o.std;
+  var fq = document.getElementById("fareQuote");
+  if (fq){ fq.textContent = fmt(o.std); fq.className = "v green"; }
+  var note = document.getElementById("fixNote");
+  if (note) note.textContent = "標準料金に修正 ・ " + fmt(o.std);
+  fb.remove();
+  toast("料金を標準に修正 ・ " + fmt(o.std), "red");
+  later(function(){ state.fareDone = true; gotoDocs(); }, 1200);
+  return true;
+}
+
+/* ---------------- docs ---------------- */
+function gotoDocs(){
+  if (!state.confirmed) return;
+  state.fareDone = true;
+  showView("docs");
+  refreshGenBtn();
+}
+
+function refreshGenBtn(){
+  var g = document.getElementById("genBtn");
+  var p = document.getElementById("genPrompt");
+  if (g) g.classList.toggle("hidden", !(state.confirmed && state.fareDone && !state.slipDone));
+  if (p) p.classList.toggle("hidden", state.confirmed);
+}
+
+function generateSlip(auto){
+  if (!state.confirmed || !state.fareDone || state.slipDone || busy) return;
+  busy = true;
+  refreshGenBtn();
+  var o = ORDERS[state.current];
+  $("#genArea").innerHTML =
+    '<div class="gen-bar-wrap"><div class="gen-bar"><i id="genBar"></i></div>' +
+    '<div class="gen-lbl">書類を生成中 Generating paperwork…</div></div>' +
+    '<div class="slip-wrap hidden" id="slipWrap">' + buildSlipHTML(o) + '</div>' +
+    '<button id="boardBtn" class="hidden">運行ボードへ →</button>';
+  requestAnimationFrame(function(){
+    var bar = document.getElementById("genBar");
+    if (bar) bar.style.width = "100%";
+  });
+  later(function(){
+    state.slipDone = true;
+    bumpSlips();
+    var wrap = document.getElementById("slipWrap");
+    if (wrap) wrap.classList.remove("hidden");
+    var gen = document.querySelector(".gen-bar-wrap");
+    if (gen) gen.remove();
+    var bb = document.getElementById("boardBtn");
+    if (bb){ bb.classList.remove("hidden"); bb.style.display = ""; bb.addEventListener("click", function(){ showView("board"); }); }
+    addDocRow(o);
+    toast("送り状・管理簿を生成 ・ " + o.no, "green");
+    later(function(){
+      addBoardCard(o);
+      busy = false;
+      if (auto) later(function(){ showView("board"); }, 900);
+    }, 700);
+  }, 1400);
+}
+function wireGen(){
+  var g = document.getElementById("genBtn");
+  if (g) g.addEventListener("click", function(){ generateSlip(false); });
+}
+
+function buildSlipHTML(o){
+  return '<div class="slip">' +
+    '<h3>荷送り状</h3><div class="sl-no">Order ' + o.no + " ・ 実運送体制管理簿 記入済</div>" +
+    '<table>' +
+    '<tr><td class="k">運送事業者</td><td class="v">川西運輸株式会社（実運送事業者 ・ 埼302 第482号）</td></tr>' +
+    '<tr><td class="k">荷主</td><td class="v">' + o.customer + '</td></tr>' +
+    '<tr><td class="k">集荷</td><td class="v">' + (o.fields.find(function(f){return f.en==="Pickup"||f.en==="Pickup time";})||{}).val + '</td></tr>' +
+    '<tr><td class="k">配達</td><td class="v">' + (o.fields.find(function(f){return f.en==="Delivery";})||{}).val + '</td></tr>' +
+    '<tr><td class="k">積荷</td><td class="v">' + (o.fields.find(function(f){return f.en==="Cargo";})||{}).val + '</td></tr>' +
+    '<tr><td class="k">運賃</td><td class="v">' + fmt(o.quote) + '（税込）' + (state.adjusted ? " ・ 標準料金に修正" : "") + '</td></tr>' +
+    '<tr><td class="k">確認</td><td class="v">オーナー ワンタップ確認済 09:14 ・ 元データ添付</td></tr>' +
+    '</table>' +
+    '<div class="gen-line">TruckDesk 生成 ・ AI受注デスク（読み取り）＋ ルールエンジン（料金・書類） ・ 2026/12/10 09:15</div>' +
+    '<div class="stamp">TruckDesk<br>ルール生成</div>' +
+    '</div>';
+}
+
+/* ---------------- board ---------------- */
+function addBoardCard(o){
+  if (state.added) return;
+  state.added = true;
+  var col = $("#col-wait");
+  var card = document.createElement("div");
+  card.className = "b-card new";
+  card.innerHTML =
+    '<div class="c1">' + o.customer + " → " + o.route.split(" → ")[1] + '</div>' +
+    '<div class="c2">' + o.meta + '</div>' +
+    '<div class="c3"><span class="fare">' + fmt(o.quote) + '</span><span class="truck">' + o.truck + '</span>' +
+    '<span class="orig">元データ添付済</span><button class="adv" data-to="go">→ 運行中</button></div>';
+  col.insertBefore(card, col.children[1]);
+  $("#cnt-wait").textContent = parseInt($("#cnt-wait").textContent, 10) + 1;
+  toast("運行ボードに追加 ・ " + o.route, "green");
+}
+
+function wireAdv(){
+  $$(".adv").forEach(function(b){
+    b.addEventListener("click", function(){
+      var card = b.closest(".b-card");
+      var to = b.dataset.to;
+      var col = document.getElementById(to === "go" ? "col-go" : "col-done");
+      col.insertBefore(card, col.children[1]);
+      $("#cnt-wait").textContent = Math.max(0, parseInt($("#cnt-wait").textContent,10) - 1);
+      $("#cnt-go").textContent = parseInt($("#cnt-go").textContent,10) + (to==="go"?1:0);
+      $("#cnt-done").textContent = parseInt($("#cnt-done").textContent,10) + (to==="done"?1:0);
+      card.classList.remove("new");
+      if (to === "done") b.remove();
+      else { b.dataset.to = "done"; b.textContent = "→ 配達済み"; }
+    });
+  });
+}
+
+function addDocRow(o){
+  var row = document.createElement("div");
+  row.className = "doc-row";
+  row.innerHTML = '<span class="no">' + o.no + '</span><span class="who">' + o.customer + " → " + o.route.split(" → ")[1] + '</span>' +
+    '<span class="meta">送り状 ・ 管理簿 #' + (orderSeq + 1132) + '</span><span class="st gen">生成済</span>';
+  $("#docsList").insertBefore(row, $("#docsList").children[1]);
+  orderSeq++;
+}
+
+function bumpStats(){
+  $("#statOrders").textContent = parseInt($("#statOrders").textContent,10) + 1;
+  $("#statFare").innerHTML = (parseInt($("#statFare").textContent,10) + 1) + "<small> 件</small>";
+}
+function bumpSlips(){
+  $("#statSlips").innerHTML = (parseInt($("#statSlips").textContent,10) + 1) + "<small> 件</small>";
+}
+
+/* ---------------- auto play ---------------- */
+var PARSE_MS = 350 + ORDERS.kanto.fields.length * 420;
+function play(){
+  if (busy || playing) return;
+  playing = true;
+  $("#playBtn").disabled = true;
+  $("#playBtn").textContent = "デモ実行中…";
+  showView("inbox");
+  var card = $("#card-kanto");
+  card.classList.add("pulse");
+  toast("FAX 受信 07:58 ・ 関東食品", "red");
+  later(function(){
+    card.classList.remove("pulse");
+    card.querySelector(".read-btn").disabled = true;
+    openOrder("kanto");
+  }, 1800);
+  later(function(){ doConfirm(true); }, 1800 + PARSE_MS + 900);
+  later(function(){ autoFix(); }, 1800 + PARSE_MS + 900 + 1500 + 1900);
+  later(function(){ generateSlip(true); }, 1800 + PARSE_MS + 900 + 1500 + 1900 + 1200 + 300);
+  later(function(){
+    toast("完了 ・ FAX → 確認 → 料金チェック → 書類 → 運行ボード", "green");
+    $("#playBtn").disabled = false;
+    $("#playBtn").textContent = "▶ Play demo";
+    playing = false;
+  }, 1800 + PARSE_MS + 900 + 1500 + 1900 + 1200 + 300 + 1400 + 700 + 900 + 1300);
+}
+$("#playBtn").addEventListener("click", play);
+
+/* ---------------- reset ---------------- */
+var INITIAL = {};
+$$(".view").forEach(function(v){ INITIAL[v.id] = v.innerHTML; });
+var QUOTES = { kanto:42000, line:16000, call:30000 };
+$("#resetBtn").addEventListener("click", function(){
+  clearTimers();
+  busy = false; playing = false; orderSeq = 15;
+  state = { current:null, parsed:false, confirmed:false, fareDone:false, adjusted:false, slipDone:false, added:false };
+  Object.keys(QUOTES).forEach(function(k){ ORDERS[k].quote = QUOTES[k]; });
+  $$(".view").forEach(function(v){ v.innerHTML = INITIAL[v.id]; });
+  $("#toasts").innerHTML = "";
+  wire();
+  $("#playBtn").disabled = false;
+  $("#playBtn").textContent = "▶ Play demo";
+  showView("inbox");
+  toast("デモをリセットしました", "");
+});
+
+function wire(){
+  $$(".read-btn").forEach(function(b){
+    b.addEventListener("click", function(){ openOrder(b.dataset.order); });
+  });
+  var cb = $("#confirmBtn");
+  if (cb) cb.addEventListener("click", function(){ doConfirm(false); });
+  wireGen();
+  wireAdv();
+  $$("#deskFields .field.unsure").forEach(function(f){
+    f.addEventListener("click", function(){
+      var o = ORDERS[state.current];
+      if (!o) return;
+      var fd = o.fields[parseInt(f.dataset.fn, 10)];
+      if (fd && fd.src) pulseSource(fd.src);
+    });
+  });
+}
+wire();
+</script>
+</body>
+</html>
